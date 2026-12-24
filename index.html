@@ -114,13 +114,40 @@
       }
     });
 
-    document.getElementById('join').addEventListener('click', () => {
+    const joinButton = document.getElementById('join');
+    joinButton.addEventListener('click', async () => {
       const code = document.getElementById('room-code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{6}$/.test(code)) {
         notice.textContent = 'Please enter a valid six-character room code.';
         return;
       }
-      notice.textContent = 'Joining is the next step. For now, room creation is the feature being tested.';
+
+      joinButton.disabled = true;
+      joinButton.textContent = 'Joining...';
+      notice.textContent = 'Checking the room with the server...';
+      resultBox.style.display = 'none';
+      try {
+        const response = await fetch(API + '/api/rooms/' + encodeURIComponent(code) + '/join', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'The server could not join that room.');
+        resultCode.textContent = data.roomCode || code;
+        resultBox.style.display = 'block';
+        notice.textContent = 'Joined room ' + (data.roomCode || code) + '! Player ' +
+          (data.playerCount || '?') + ' of ' + (data.maxPlayers || 5) +
+          '. Live gameplay is not connected yet.';
+      } catch (error) {
+        notice.textContent = error.message === 'Failed to fetch'
+          ? 'Could not reach the room server. Check the connection and try again.'
+          : (error.message || 'Something went wrong. Please try again.');
+      } finally {
+        joinButton.disabled = false;
+        joinButton.textContent = 'Join room';
+      }
     });
 
     document.getElementById('room-code').addEventListener('input', event => {
