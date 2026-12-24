@@ -7,11 +7,25 @@
 <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
 <style>
 body{margin:0}.hint{position:fixed;left:12px;bottom:12px;z-index:10;padding:10px 13px;border-radius:9px;color:white;background:#101820d9;font:14px/1.45 system-ui;max-width:310px}
- .controls{position:fixed;top:12px;left:12px;z-index:20;padding:10px 12px;border-radius:10px;background:#101820df;color:white;font:13px system-ui;max-width:240px}.controls label{display:block;margin-bottom:5px}.controls input{width:100%}</style>
+ .controls{position:fixed;top:12px;left:12px;z-index:20;padding:10px 12px;border-radius:10px;background:#101820df;color:white;font:13px system-ui;max-width:240px}.controls label{display:block;margin-bottom:5px}.controls input{width:100%}
+.mobile-ui{display:none;position:fixed;inset:auto 0 18px 0;z-index:30;pointer-events:none;font:14px system-ui;color:white;touch-action:none}
+.stick-area{position:absolute;left:22px;bottom:8px;width:124px;height:124px;border-radius:50%;background:#14233199;border:2px solid #ffffffaa;pointer-events:auto;touch-action:none}
+.stick-knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#e8edf2dd;border:2px solid #263746}
+.mobile-actions{position:absolute;right:20px;bottom:8px;display:flex;flex-direction:column;gap:12px;pointer-events:auto}
+.mobile-btn{width:92px;height:58px;border:2px solid #ffffffcc;border-radius:16px;background:#176b45dd;color:white;font-weight:700;font-size:15px;touch-action:none}
+.mobile-btn:active{background:#269b62}
+@media (hover:none) and (pointer:coarse){.mobile-ui{display:block}.controls{top:10px;max-width:190px}.hint{max-width:220px;bottom:158px;font-size:12px}}</style>
 </head>
 <body>
 <div class="hint">RIFT RUNNERS V5 FOREST TEST · Hold grip and push the wheels to roll. Flick your controller DOWN near a wheel to jump. Use the arm-span assist slider to tune steering. Trees and rocks are solid obstacles.</div>
 <div class="controls"><label for="armAssist">Arm-span / steering assist: <strong id="armValue">1.3×</strong></label><input id="armAssist" type="range" min="0.7" max="2" step="0.1" value="1.3"><small>Higher assist = less arm movement needed to steer.</small></div>
+<div class="mobile-ui" id="mobileUI">
+ <div class="stick-area" id="moveStick" aria-label="Steering joystick"><div class="stick-knob" id="stickKnob"></div></div>
+ <div class="mobile-actions">
+  <button class="mobile-btn" id="pushBtn" type="button">PUSH</button>
+  <button class="mobile-btn" id="jumpBtn" type="button">JUMP</button>
+ </div>
+</div>
 <a-scene background="color:#9bd8f5" renderer="antialias:false">
 <a-entity id="world">
   <a-plane rotation="-90 0 0" width="180" height="180" color="#6da85d"></a-plane>
@@ -74,7 +88,23 @@ body{margin:0}.hint{position:fixed;left:12px;bottom:12px;z-index:10;padding:10px
 })();
 
 
-// Audio: welcome clips plus quiet procedural wheelchair effects.
+// Touchscreen controls for phones and tablets.
+window.riftMobile={x:0,y:0,pushing:false,jump:false};
+(function(){
+ const pad=document.querySelector('#moveStick'),knob=document.querySelector('#stickKnob'),push=document.querySelector('#pushBtn'),jump=document.querySelector('#jumpBtn');
+ if(!pad||!push||!jump)return;
+ let pointer=null;
+ function reset(){pointer=null;window.riftMobile.x=0;window.riftMobile.y=0;knob.style.transform='translate(0px,0px)';}
+ pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);move(e);});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)move(e);});
+ function move(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/42,y=(e.clientY-cy)/42;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}window.riftMobile.x=x;window.riftMobile.y=y;knob.style.transform='translate('+x*38+'px,'+y*38+'px)';}
+ pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);pad.addEventListener('lostpointercapture',reset);
+ push.addEventListener('pointerdown',e=>{e.preventDefault();window.riftMobile.pushing=true;push.setPointerCapture(e.pointerId);});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(n=>push.addEventListener(n,()=>window.riftMobile.pushing=false));
+ jump.addEventListener('pointerdown',e=>{e.preventDefault();window.riftMobile.jump=true;});
+})();
+ 
+// Audio: quiet procedural wheelchair effects.
 let audioContext=null,rollingSoundAt=0,turnSoundAt=0,lastTurnSign=0;
 function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!audioContext&&AC)audioContext=new AC();if(audioContext&&audioContext.state==='suspended')audioContext.resume();}catch(e){}}
 function playEffect(kind){
@@ -102,11 +132,12 @@ AFRAME.registerComponent('wheelchair-v3',{
  },
  gamepad:function(hand){const t=hand.components['tracked-controls'];return t&&t.controller&&t.controller.gamepad;},
  tick:function(time,deltaMs){
-  if(!this.el.sceneEl.is('vr-mode'))return;
+  const inVR=this.el.sceneEl.is('vr-mode');
   const dt=Math.min(deltaMs/1000,.04);if(dt<=0)return;
   const rig=this.el.object3D;
   const hands=[{el:this.left,wheel:this.lw,side:'left'},{el:this.right,wheel:this.rw,side:'right'}];
   const pushes={left:0,right:0},active={left:false,right:false};
+  if(inVR){
   // Physical button: move a controller close to the button and press trigger.
   let buttonPressed=false;
   hands.forEach(h=>{
@@ -143,9 +174,12 @@ AFRAME.registerComponent('wheelchair-v3',{
    if(distance<.52&&grip){pushes[h.side]=THREE.MathUtils.clamp(movement.z/dt,-2.8,2.8);active[h.side]=true;}
    this.previous.set(h.side,p.clone());
   });
-  const count=Number(active.left)+Number(active.right);
-  if(count){const lp=active.left?pushes.left:0,rp=active.right?pushes.right:0;this.forwardSpeed+=(lp+rp)/count*this.acceleration*dt;this.turnSpeed+=(rp-lp)*this.turnAcceleration*dt*this.armAssist;
-   if(active.left)this.lw.object3D.rotation.x+=lp*dt/this.wheelRadius;if(active.right)this.rw.object3D.rotation.x+=rp*dt/this.wheelRadius;}
+  }else{
+   const touch=window.riftMobile||{};
+   if(touch.pushing){this.forwardSpeed+=3.8*dt;this.lw.object3D.rotation.x+=3.8*dt/this.wheelRadius;this.rw.object3D.rotation.x+=3.8*dt/this.wheelRadius;}
+   this.turnSpeed+=(-Number(touch.x||0))*this.turnAcceleration*1.7*dt;
+   if(touch.jump){if(this.jumpCooldown<=0&&rig.position.y<=.02){this.velocityY=4.8;this.jumpCooldown=.75;playEffect('jump');}touch.jump=false;}
+  }
   this.forwardSpeed*=Math.exp(-this.rollingDrag*dt);this.turnSpeed*=Math.exp(-this.turnDrag*dt);
   const now=performance.now();if(Math.abs(this.forwardSpeed)>.7&&now>rollingSoundAt){playEffect('roll');rollingSoundAt=now+5200+Math.random()*6500;}
   const turnSign=Math.sign(this.turnSpeed);if(Math.abs(this.turnSpeed)>.55&&turnSign!==lastTurnSign&&now>turnSoundAt){playEffect('turn');turnSoundAt=now+1300;lastTurnSign=turnSign;}
