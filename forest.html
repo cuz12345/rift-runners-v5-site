@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIFT RUNNERS V5 — Forest Test</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+body{margin:0}.hint{position:fixed;left:12px;bottom:12px;z-index:10;padding:10px 13px;border-radius:9px;color:white;background:#101820d9;font:14px/1.45 system-ui;max-width:310px}
+ .controls{position:fixed;top:12px;left:12px;z-index:20;padding:10px 12px;border-radius:10px;background:#101820df;color:white;font:13px system-ui;max-width:240px}.controls label{display:block;margin-bottom:5px}.controls input{width:100%}</style>
+</head>
+<body>
+<div class="hint">RIFT RUNNERS V5 FOREST TEST · Hold grip and push the wheels to roll. Flick your controller DOWN near a wheel to jump. Use the arm-span assist slider to tune steering. Trees and rocks are solid obstacles.</div>
+<div class="controls"><label for="armAssist">Arm-span / steering assist: <strong id="armValue">1.3×</strong></label><input id="armAssist" type="range" min="0.7" max="2" step="0.1" value="1.3"><small>Higher assist = less arm movement needed to steer.</small></div>
+<a-scene background="color:#9bd8f5" renderer="antialias:false">
+<a-entity id="world">
+  <a-plane rotation="-90 0 0" width="180" height="180" color="#6da85d"></a-plane>
+  <a-plane position="0 .015 -12" rotation="-90 0 0" width="12" height="65" color="#c9b58b"></a-plane>
+  <a-plane position="0 .02 -12" rotation="-90 0 0" width="7" height="65" color="#d8c69f"></a-plane>
+  <a-entity id="landscape"></a-entity>
+  <a-sky color="#9bd8f5"></a-sky>
+</a-entity>
+
+<a-entity id="rig" wheelchair-v3>
+  <a-camera position="0 1.15 0"></a-camera>
+  <a-entity id="leftHand" laser-controls="hand:left"></a-entity>
+  <a-entity id="rightHand" laser-controls="hand:right"></a-entity>
+  <!-- wheelchair frame -->
+  <a-box position="0 .55 0" width=".85" height=".12" depth=".85" color="#303944"></a-box>
+  <a-box position="0 .95 .35" width=".85" height=".85" depth=".12" color="#303944"></a-box>
+  <a-box position="0 .23 -.65" width=".7" height=".07" depth=".35" color="#777"></a-box>
+  <a-cylinder position="-.48 .82 -.05" rotation="0 0 90" radius=".035" height=".85" color="#303944"></a-cylinder>
+  <a-cylinder position=".48 .82 -.05" rotation="0 0 90" radius=".035" height=".85" color="#303944"></a-cylinder>
+  <a-entity id="leftWheel" position="-.53 .65 -.12"><a-torus radius=".48" radius-tubular=".035" rotation="0 90 0" color="#202020"></a-torus><a-cylinder radius=".055" height=".12" rotation="0 0 90" color="#aaa"></a-cylinder></a-entity>
+  <a-entity id="rightWheel" position=".53 .65 -.12"><a-torus radius=".48" radius-tubular=".035" rotation="0 90 0" color="#202020"></a-torus><a-cylinder radius=".055" height=".12" rotation="0 0 90" color="#aaa"></a-cylinder></a-entity>
+  <!-- physical tray button on right handlebar -->
+  <a-entity id="trayButton" position=".48 .91 -.48">
+    <a-cylinder radius=".085" height=".07" rotation="90 0 0" color="#f2b632"></a-cylinder>
+    <a-text value="TRAY" align="center" position="0 .11 0" rotation="-90 0 0" width="1.1" color="#202020"></a-text>
+  </a-entity>
+  <!-- tray folds/slides out in front of the seat -->
+  <a-entity id="tray" position="0 .78 -.9" visible="false">
+    <a-box position="0 0 0" width=".9" height=".055" depth=".58" color="#596b7a"></a-box>
+    <a-box position="0 .035 0" width=".86" height=".018" depth=".54" color="#aab8c2"></a-box>
+    <a-entity id="inventoryItems">
+      <a-box class="pickup" data-item="foam block" position="-.25 .13 -.08" width=".15" height=".15" depth=".15" color="#e5a33b"></a-box>
+      <a-sphere class="pickup" data-item="blue orb" position="0 .14 -.08" radius=".09" color="#3d91d9"></a-sphere>
+      <a-cylinder class="pickup" data-item="green canister" position=".25 .14 -.08" radius=".07" height=".2" color="#54b879"></a-cylinder>
+    </a-entity>
+    <a-text value="YOUR ITEMS" align="center" position="0 .18 -.25" rotation="-90 0 0" width="1.5" color="#17212b"></a-text>
+  </a-entity>
+</a-entity>
+</a-scene>
+
+<script>
+// Low-poly forest course: varied trees, rocks, hills and route markers.
+(function(){
+ const root=document.querySelector('#landscape');
+ const colliders=[]; window.riftColliders=colliders;
+ function box(x,y,z,w,h,d,c){const e=document.createElement('a-box');e.setAttribute('position',x+' '+y+' '+z);e.setAttribute('width',w);e.setAttribute('height',h);e.setAttribute('depth',d);e.setAttribute('color',c);root.appendChild(e);}
+ function tree(x,z,s){
+  const trunk=document.createElement('a-cylinder');trunk.setAttribute('position',x+' '+(.65*s)+' '+z);trunk.setAttribute('radius',.16*s);trunk.setAttribute('height',1.3*s);trunk.setAttribute('color','#795438');root.appendChild(trunk);colliders.push({x,z,r:.22*s});
+  for(let i=0;i<3;i++){const crown=document.createElement('a-cone');crown.setAttribute('position',x+' '+((1.45+i*.48)*s)+' '+z);crown.setAttribute('radius-bottom',(0.85-i*.17)*s);crown.setAttribute('radius-top','.05');crown.setAttribute('height',1.25*s);crown.setAttribute('color',i%2?'#347d48':'#438e50');root.appendChild(crown);}
+ }
+ for(let z=-4;z>-58;z-=5){
+  tree(-7-(Math.sin(z)*1.2),z,1+(Math.abs(Math.sin(z*.7))*.5));
+  tree(7+(Math.cos(z)*1.3),z-2,.9+(Math.abs(Math.cos(z*.5))*.6));
+  if(z%10===-4){box(-3.7,.22,z-2,.7,.44,.7,'#888b8d');box(3.8,.28,z-5,.9,.56,.8,'#777f83');colliders.push({x:-3.7,z:z-2,r:.48},{x:3.8,z:z-5,r:.58});}
+  // bright checkpoint flags beside the path
+  if(z%15===-4){box(-2.3,1.1,z,.08,2.2,.08,'#e9e5d8');box(2.3,1.1,z,.08,2.2,.08,'#e9e5d8');box(-2.05,1.75,z,.5,.45,.06,'#e6a63a');box(2.05,1.75,z,.5,.45,.06,'#49a8d8');}
+ }
+ // distant low-poly mountains
+ for(let x=-30;x<=30;x+=9){const m=document.createElement('a-cone');m.setAttribute('position',x+' 4 -48');m.setAttribute('radius-bottom','8');m.setAttribute('radius-top','0');m.setAttribute('height','9');m.setAttribute('color','#7895a0');root.appendChild(m);}
+})();
+
+
+// Audio: welcome clips plus quiet procedural wheelchair effects.
+let audioContext=null,rollingSoundAt=0,turnSoundAt=0,lastTurnSign=0;
+function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!audioContext&&AC)audioContext=new AC();if(audioContext&&audioContext.state==='suspended')audioContext.resume();}catch(e){}}
+function playEffect(kind){
+ unlockAudio();if(!audioContext)return;
+ const now=audioContext.currentTime,o=audioContext.createOscillator(),g=audioContext.createGain();
+ const settings={roll:[620,430,.14,'sine',.025],turn:[190,115,.22,'triangle',.035],jump:[170,48,.34,'sawtooth',.065],land:[95,55,.18,'triangle',.055]};
+ const s=settings[kind];if(!s)return;
+ o.type=s[3];o.frequency.setValueAtTime(s[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(1,s[1]),now+s[2]);
+ g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(s[4],now+.025);g.gain.exponentialRampToValueAtTime(.0001,now+s[2]);
+ o.connect(g);g.connect(audioContext.destination);o.start(now);o.stop(now+s[2]+.02);
+}
+function startWelcome(){if(welcomeStarted)return;welcomeStarted=true;unlockAudio();(async()=>{for(const clip of welcomeClips){try{clip.currentTime=0;await clip.play();await new Promise(resolve=>clip.onended=resolve);}catch(e){break;}}})();}
+
+AFRAME.registerComponent('wheelchair-v3',{
+ init:function(){
+  this.left=document.querySelector('#leftHand');this.right=document.querySelector('#rightHand');
+  this.lw=document.querySelector('#leftWheel');this.rw=document.querySelector('#rightWheel');
+  this.button=document.querySelector('#trayButton');this.tray=document.querySelector('#tray');
+  this.previous=new Map();this.forwardSpeed=0;this.turnSpeed=0;this.velocityY=0;this.jumpCooldown=0;
+  this.trayOpen=false;this.buttonWasDown=false;this.held=null;this.heldHand=null;
+  this.maxForwardSpeed=5.5;this.acceleration=5;this.turnAcceleration=2.8;this.armAssist=1.3;
+  const armSlider=document.querySelector('#armAssist'),armValue=document.querySelector('#armValue');
+  armSlider.addEventListener('input',()=>{this.armAssist=Number(armSlider.value);armValue.textContent=this.armAssist.toFixed(1)+'×';});this.rollingDrag=1.7;this.turnDrag=3.2;this.wheelRadius=.48;
+  this.items=[...document.querySelectorAll('.pickup')];
+ },
+ gamepad:function(hand){const t=hand.components['tracked-controls'];return t&&t.controller&&t.controller.gamepad;},
+ tick:function(time,deltaMs){
+  if(!this.el.sceneEl.is('vr-mode'))return;
+  const dt=Math.min(deltaMs/1000,.04);if(dt<=0)return;
+  const rig=this.el.object3D;
+  const hands=[{el:this.left,wheel:this.lw,side:'left'},{el:this.right,wheel:this.rw,side:'right'}];
+  const pushes={left:0,right:0},active={left:false,right:false};
+  // Physical button: move a controller close to the button and press trigger.
+  let buttonPressed=false;
+  hands.forEach(h=>{
+   if(!h.el.object3D.visible)return;
+   const p=new THREE.Vector3();h.el.object3D.getWorldPosition(p);rig.worldToLocal(p);
+   const bp=this.button.object3D.position;
+   const gp=this.gamepad(h.el);
+   const trigger=gp&&gp.buttons[0]&&gp.buttons[0].pressed;
+   if(p.distanceTo(bp)<.19&&trigger)buttonPressed=true;
+  });
+  if(buttonPressed&&!this.buttonWasDown){this.trayOpen=!this.trayOpen;this.tray.setAttribute('visible',this.trayOpen);}
+  this.buttonWasDown=buttonPressed;
+
+  hands.forEach(h=>{
+   if(!h.el.object3D.visible){this.previous.delete(h.side);return;}
+   const p=new THREE.Vector3();h.el.object3D.getWorldPosition(p);rig.worldToLocal(p);
+   const gp=this.gamepad(h.el),grip=gp&&gp.buttons[1]&&gp.buttons[1].pressed;
+   // Grab a tray item with grip; release to leave it where it is.
+   if(this.trayOpen&&grip&&!this.held){
+    for(const item of this.items){const q=new THREE.Vector3();item.object3D.getWorldPosition(q);rig.worldToLocal(q);if(p.distanceTo(q)<.22){this.held=item;this.heldHand=h.el;break;}}
+   }
+   if(this.held&&this.heldHand===h.el){
+    const worldP=new THREE.Vector3();h.el.object3D.getWorldPosition(worldP);this.held.object3D.position.copy(rig.worldToLocal(worldP));
+    if(!grip){this.held=null;this.heldHand=null;}
+   }
+   const center=h.wheel.object3D.position,distance=p.distanceTo(center),old=this.previous.get(h.side);
+   if(!old){this.previous.set(h.side,p.clone());return;}
+   const movement=p.clone().sub(old),handSpeed=movement.length()/dt;
+   // Jump with a deliberate DOWNWARD controller flick near a wheel. No wheel impact or grip required.
+   const downwardSpeed=-movement.y/dt;
+   if(distance<.58&&downwardSpeed>2.4&&handSpeed>2.8&&!grip&&this.jumpCooldown<=0){
+    this.velocityY=Math.max(this.velocityY,THREE.MathUtils.clamp(3.8+(downwardSpeed-2.4)*.65,3.8,6.5));this.jumpCooldown=.75;playEffect('jump');
+   }
+   if(distance<.52&&grip){pushes[h.side]=THREE.MathUtils.clamp(movement.z/dt,-2.8,2.8);active[h.side]=true;}
+   this.previous.set(h.side,p.clone());
+  });
+  const count=Number(active.left)+Number(active.right);
+  if(count){const lp=active.left?pushes.left:0,rp=active.right?pushes.right:0;this.forwardSpeed+=(lp+rp)/count*this.acceleration*dt;this.turnSpeed+=(rp-lp)*this.turnAcceleration*dt*this.armAssist;
+   if(active.left)this.lw.object3D.rotation.x+=lp*dt/this.wheelRadius;if(active.right)this.rw.object3D.rotation.x+=rp*dt/this.wheelRadius;}
+  this.forwardSpeed*=Math.exp(-this.rollingDrag*dt);this.turnSpeed*=Math.exp(-this.turnDrag*dt);
+  const now=performance.now();if(Math.abs(this.forwardSpeed)>.7&&now>rollingSoundAt){playEffect('roll');rollingSoundAt=now+5200+Math.random()*6500;}
+  const turnSign=Math.sign(this.turnSpeed);if(Math.abs(this.turnSpeed)>.55&&turnSign!==lastTurnSign&&now>turnSoundAt){playEffect('turn');turnSoundAt=now+1300;lastTurnSign=turnSign;}
+  this.forwardSpeed=THREE.MathUtils.clamp(this.forwardSpeed,-this.maxForwardSpeed,this.maxForwardSpeed);this.turnSpeed=THREE.MathUtils.clamp(this.turnSpeed,-2.4,2.4);
+  rig.rotation.y+=this.turnSpeed*dt;const yaw=rig.rotation.y;
+  const nextX=rig.position.x-Math.sin(yaw)*this.forwardSpeed*dt;
+  const nextZ=rig.position.z-Math.cos(yaw)*this.forwardSpeed*dt;
+  // Solid tree trunks and rocks. Keep the wheelchair from entering their collision radius.
+  const hit=(window.riftColliders||[]).some(o=>Math.hypot(nextX-o.x,nextZ-o.z)<o.r+.72);
+  if(hit){this.forwardSpeed=0;}else{rig.position.x=nextX;rig.position.z=nextZ;}
+  this.jumpCooldown=Math.max(0,this.jumpCooldown-dt);const wasFalling=this.velocityY<0;this.velocityY-=9.8*dt;rig.position.y+=this.velocityY*dt;if(rig.position.y<0){if(wasFalling)playEffect('land');rig.position.y=0;this.velocityY=0;}
+ }
+});
+</script>
+</body>
+</html>
