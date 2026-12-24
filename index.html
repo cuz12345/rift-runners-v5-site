@@ -6,30 +6,78 @@
   <meta name="theme-color" content="#101426">
   <title>RIFT RUNNERS V5</title>
   <style>
-    :root { color-scheme: dark; --bg:#101426; --panel:#1a2140; --cyan:#68e5ff; --muted:#b8c2df; }
+    :root { color-scheme: dark; --bg:#101426; --panel:#1a2140; --cyan:#68e5ff; --muted:#b8c2df; --line:#52618b; }
     * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:#f5f7ff; background:radial-gradient(ellipse at 50% 0%,#293765 0%,var(--bg) 58%); display:grid; place-items:center; padding:24px; }
-    main { width:min(760px,100%); text-align:center; padding:clamp(28px,7vw,64px); border:1px solid #52618b; border-radius:28px; background:linear-gradient(145deg,rgba(35,46,83,.94),rgba(20,26,49,.96)); box-shadow:0 24px 80px #0008; }
-    .tag { display:inline-block; padding:7px 13px; border:1px solid #68e5ff88; border-radius:999px; color:var(--cyan); font-size:.8rem; letter-spacing:.13em; font-weight:800; }
-    h1 { margin:22px 0 12px; font-size:clamp(2.6rem,9vw,5.5rem); line-height:.95; letter-spacing:-.06em; }
+    body { margin:0; min-height:100vh; font-family:system-ui,-apple-system,Segoe UI,sans-serif; color:#f5f7ff; background:radial-gradient(ellipse at 50% 0%,#293765 0%,var(--bg) 58%); padding:24px 16px; }
+    main { width:min(760px,100%); margin:0 auto; text-align:center; padding:clamp(24px,6vw,56px); border:1px solid var(--line); border-radius:28px; background:linear-gradient(145deg,rgba(35,46,83,.96),rgba(20,26,49,.98)); box-shadow:0 24px 80px #0008; }
+    .tag { display:inline-block; padding:7px 13px; border:1px solid #68e5ff88; border-radius:999px; color:var(--cyan); font-size:.78rem; letter-spacing:.13em; font-weight:800; }
+    h1 { margin:20px 0 10px; font-size:clamp(2.5rem,11vw,5rem); line-height:.95; letter-spacing:-.06em; }
     h1 span { color:var(--cyan); }
-    p { color:var(--muted); line-height:1.7; font-size:1.05rem; max-width:560px; margin:18px auto; }
-    .status { margin:32px auto 0; padding:18px; border-radius:16px; background:#0d1429; border:1px solid #3d4d78; max-width:500px; }
-    .status strong { display:block; color:#fff; margin-bottom:5px; }
-    .status small { color:var(--muted); }
-    footer { margin-top:34px; color:#8290b7; font-size:.82rem; }
+    .intro { color:var(--muted); line-height:1.65; max-width:560px; margin:16px auto 28px; }
+    .status { margin:0 auto 24px; padding:14px 16px; border-radius:14px; background:#0d1429; border:1px solid #3d4d78; max-width:520px; text-align:left; }
+    .status strong { display:block; margin-bottom:4px; }
+    .status small { color:var(--muted); line-height:1.5; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#f4c46a; margin-right:8px; }
+    .rooms { display:grid; grid-template-columns:1fr 1fr; gap:14px; text-align:left; }
+    .room-card { padding:20px; border:1px solid #465782; border-radius:18px; background:#111a33aa; }
+    h2 { font-size:1.15rem; margin:0 0 8px; }
+    .room-card p { color:var(--muted); font-size:.9rem; line-height:1.5; min-height:44px; margin:0 0 16px; }
+    button, input { width:100%; min-height:48px; border-radius:12px; font:inherit; }
+    input { padding:0 14px; color:#fff; background:#0b1226; border:1px solid #52618b; outline:none; text-transform:uppercase; letter-spacing:.12em; }
+    input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px #68e5ff22; }
+    button { border:0; padding:12px 16px; background:var(--cyan); color:#071321; font-weight:800; cursor:pointer; margin-top:10px; }
+    button.secondary { background:#29385f; color:#f5f7ff; border:1px solid #6075a8; }
+    button:active { transform:translateY(1px); }
+    #notice { margin:18px auto 0; padding:12px; border-radius:12px; background:#0d1429; color:var(--muted); min-height:46px; line-height:1.4; }
+    footer { margin-top:28px; color:#8290b7; font-size:.8rem; }
+    @media (max-width:560px) { .rooms { grid-template-columns:1fr; } .room-card p { min-height:0; } }
   </style>
 </head>
 <body>
   <main>
     <div class="tag">V5 • MULTIPLAYER PROJECT</div>
     <h1>RIFT <span>RUNNERS</span></h1>
-    <p>A new cross-platform multiplayer experience is being built. The goal: bring mobile and VR players together in the same rooms.</p>
+    <p class="intro">A cross-platform multiplayer experience bringing mobile and VR players together. Your next session starts here.</p>
+
     <section class="status" aria-live="polite">
-      <strong>World initialization in progress</strong>
-      <small>This is the V5 website starter. Playable multiplayer is not online yet.</small>
+      <strong><span class="dot"></span>Multiplayer backend not connected</strong>
+      <small>The room interface is ready for testing. Creating and joining live rooms will be enabled after the secure server connection is configured.</small>
     </section>
+
+    <section class="rooms" aria-label="Room options">
+      <div class="room-card">
+        <h2>Create a room</h2>
+        <p>Start a room and invite up to four other players with a six-character code.</p>
+        <button type="button" id="create">Create room</button>
+      </div>
+      <div class="room-card">
+        <h2>Join a room</h2>
+        <p>Enter the six-character room code shared by the room creator.</p>
+        <label for="room-code" class="sr-only">Six-character room code</label>
+        <input id="room-code" maxlength="6" minlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ROOM CODE">
+        <button type="button" class="secondary" id="join">Join room</button>
+      </div>
+    </section>
+
+    <p id="notice" role="status">Waiting for secure multiplayer server setup.</p>
     <footer>RIFT RUNNERS V5 · Development preview</footer>
   </main>
+  <script>
+    const notice = document.getElementById('notice');
+    document.getElementById('create').addEventListener('click', () => {
+      notice.textContent = 'Room creation is not active yet. The secure multiplayer server still needs to be connected.';
+    });
+    document.getElementById('join').addEventListener('click', () => {
+      const code = document.getElementById('room-code').value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        notice.textContent = 'Please enter a valid six-character room code.';
+        return;
+      }
+      notice.textContent = 'Room joining is not active yet. The secure multiplayer server still needs to be connected.';
+    });
+    document.getElementById('room-code').addEventListener('input', event => {
+      event.target.value = event.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase();
+    });
+  </script>
 </body>
 </html>
