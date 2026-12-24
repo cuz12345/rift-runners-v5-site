@@ -174,6 +174,9 @@ AFRAME.registerComponent('wheelchair-v3',{
    if(distance<.52&&grip){pushes[h.side]=THREE.MathUtils.clamp(movement.z/dt,-2.8,2.8);active[h.side]=true;}
    this.previous.set(h.side,p.clone());
   });
+  const count=Number(active.left)+Number(active.right);
+  if(count){const lp=active.left?pushes.left:0,rp=active.right?pushes.right:0;this.forwardSpeed+=(lp+rp)/count*this.acceleration*dt;this.turnSpeed+=(rp-lp)*this.turnAcceleration*dt*this.armAssist;
+   if(active.left)this.lw.object3D.rotation.x+=lp*dt/this.wheelRadius;if(active.right)this.rw.object3D.rotation.x+=rp*dt/this.wheelRadius;}
   }else{
    const touch=window.riftMobile||{};
    if(touch.pushing){this.forwardSpeed+=3.8*dt;this.lw.object3D.rotation.x+=3.8*dt/this.wheelRadius;this.rw.object3D.rotation.x+=3.8*dt/this.wheelRadius;}
