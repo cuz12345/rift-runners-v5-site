@@ -27,8 +27,11 @@
     input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px #68e5ff22; }
     button { border:0; padding:12px 16px; background:var(--cyan); color:#071321; font-weight:800; cursor:pointer; margin-top:10px; }
     button.secondary { background:#29385f; color:#f5f7ff; border:1px solid #6075a8; }
+    button:disabled { opacity:.6; cursor:wait; }
     button:active { transform:translateY(1px); }
-    #notice { margin:18px auto 0; padding:12px; border-radius:12px; background:#0d1429; color:var(--muted); min-height:46px; line-height:1.4; }
+    #notice { margin:18px auto 0; padding:12px; border-radius:12px; background:#0d1429; color:var(--muted); min-height:46px; line-height:1.4; overflow-wrap:anywhere; }
+    #room-result { display:none; margin:14px auto 0; padding:16px; border:1px solid #68e5ff88; border-radius:14px; background:#0d1429; }
+    #room-result strong { display:block; color:var(--cyan); font-size:1.8rem; letter-spacing:.18em; margin:6px 0; }
     footer { margin-top:28px; color:#8290b7; font-size:.8rem; }
     @media (max-width:560px) { .rooms { grid-template-columns:1fr; } .room-card p { min-height:0; } }
   </style>
@@ -40,8 +43,8 @@
     <p class="intro">A cross-platform multiplayer experience bringing mobile and VR players together. Your next session starts here.</p>
 
     <section class="status" aria-live="polite">
-      <strong><span class="dot"></span>Multiplayer backend not connected</strong>
-      <small>The room interface is ready for testing. Creating and joining live rooms will be enabled after the secure server connection is configured.</small>
+      <strong><span class="dot"></span>Room API ready to test</strong>
+      <small>Room creation is being tested. Live movement and voice chat are not enabled yet.</small>
     </section>
 
     <section class="rooms" aria-label="Room options">
@@ -59,22 +62,67 @@
       </div>
     </section>
 
-    <p id="notice" role="status">Waiting for secure multiplayer server setup.</p>
+    <section id="room-result" aria-live="polite">
+      Your room code
+      <strong id="room-code-result"></strong>
+      <button type="button" class="secondary" id="copy-code">Copy room code</button>
+    </section>
+    <p id="notice" role="status">Create a room to test the server connection.</p>
     <footer>RIFT RUNNERS V5 · Development preview</footer>
   </main>
   <script>
+    const API = 'https://rift-runners-multiplayer.cuz123-vr.workers.dev';
     const notice = document.getElementById('notice');
-    document.getElementById('create').addEventListener('click', () => {
-      notice.textContent = 'Room creation is not active yet. The secure multiplayer server still needs to be connected.';
+    const createButton = document.getElementById('create');
+    const resultBox = document.getElementById('room-result');
+    const resultCode = document.getElementById('room-code-result');
+
+    createButton.addEventListener('click', async () => {
+      createButton.disabled = true;
+      createButton.textContent = 'Creating...';
+      notice.textContent = 'Contacting the secure room server...';
+      resultBox.style.display = 'none';
+      try {
+        const response = await fetch(API + '/api/rooms', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'The server could not create a room.');
+        if (!/^[A-Z0-9]{6}$/.test(data.roomCode || '')) throw new Error('The server returned an invalid room code.');
+        resultCode.textContent = data.roomCode;
+        resultBox.style.display = 'block';
+        notice.textContent = 'Room created! Share this code with your friends.';
+      } catch (error) {
+        notice.textContent = error.message === 'Failed to fetch'
+          ? 'Could not reach the room server. Check the connection and try again.'
+          : (error.message || 'Something went wrong. Please try again.');
+      } finally {
+        createButton.disabled = false;
+        createButton.textContent = 'Create room';
+      }
     });
+
+    document.getElementById('copy-code').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(resultCode.textContent);
+        notice.textContent = 'Room code copied!';
+      } catch {
+        notice.textContent = 'Your room code is shown above. Press and hold it to copy.';
+      }
+    });
+
     document.getElementById('join').addEventListener('click', () => {
       const code = document.getElementById('room-code').value.trim().toUpperCase();
       if (!/^[A-Z0-9]{6}$/.test(code)) {
         notice.textContent = 'Please enter a valid six-character room code.';
         return;
       }
-      notice.textContent = 'Room joining is not active yet. The secure multiplayer server still needs to be connected.';
+      notice.textContent = 'Joining is the next step. For now, room creation is the feature being tested.';
     });
+
     document.getElementById('room-code').addEventListener('input', event => {
       event.target.value = event.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase();
     });
